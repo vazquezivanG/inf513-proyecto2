@@ -1,38 +1,95 @@
-# Sistema Web de Admisión y Registro — FICH UAGRM
+# Sistema Web de Admision y Registro FICH - UAGRM
 
-Plataforma web integral diseñada bajo una **Arquitectura de 3 Capas** para gestionar el proceso oficial de **Ingreso Libre** de la **Facultad Integral del Chaco (FICH)** de la **Universidad Autónoma Gabriel René Moreno (UAGRM)** — Camiri, Santa Cruz, Bolivia.
+Aplicacion web para gestionar el proceso de Ingreso Libre de la Facultad Integral del Chaco (FICH-UAGRM). El sistema comparte PostgreSQL con el daemon de correo del [Proyecto 1](https://github.com/vazquezivanG/inf513-proyecto1).
 
----
+## Tecnologias actuales
 
-## Arquitectura del Sistema (3 Capas)
+- Backend: Laravel 12, PHP 8.2 o superior, API REST y Laravel Sanctum.
+- Frontend: React 19, Vite 8 y Tailwind CSS 4.
+- Persistencia: PostgreSQL con UUID, JSON/JSONB y restricciones relacionales.
+- Reportes: PDF y Excel.
 
-1. **Capa de Presentación (Frontend):** SPA desarrollada en **React + Vite + Tailwind CSS**, con consumo de API RESTful mediante **Axios**, búsqueda global en tiempo real, temas dinámicos segmentados (*Niños, Jóvenes, Adultos*), Modo Día/Noche (manual y automático por horario) y herramientas de accesibilidad WCAG (escalado tipográfico y alto contraste).
-2. **Capa de Lógica de Negocio (Backend):** API RESTful desarrollada en **Laravel (PHP)** con autenticación **JWT**, control de acceso basado en roles (**RBAC**) con menú dinámico, validaciones en español, generación de reportes **PDF** y **Excel**, contador de visitas persistente por página y bitácora de auditoría.
-3. **Capa de Persistencia (Base de Datos):** **PostgreSQL**, gestionando relaciones académicas, expedientes, órdenes de pago secuenciales, archivo físico por gabinetes y trazabilidad completa.
+## Modulos
 
----
+- Portal publico: oferta academica, pre-registro, carga de requisitos y consulta de estado.
+- Ventanilla: postulantes, expedientes, ficha UAGRM y formalizacion.
+- Revision documental: recepcion, validacion, observaciones y subsanaciones.
+- Pagos: ordenes secuenciales, recibos, validacion y anulacion.
+- Archivo fisico: ubicaciones por gabinete, prestamos y devoluciones.
+- Seguridad: usuarios, roles, permisos, Sanctum y auditoria.
+- Seguimiento y reportes: alertas, cierre, reportes operativos, financieros y de acceso.
 
-## Módulos Principales
-
-* **Portal Público del Postulante:**
-  * Pre-registro en línea con generación automática de código (`PRE-...`) y carga digital de requisitos por carrera.
-  * Consulta pública de estado con **línea de tiempo horizontal** de 5 etapas (*Pre-Registro, Entrega de Carpeta, Revisión de Documentos, Órdenes y Pagos, Registrado en la U*), alertas de observación y descarga de Ficha UAGRM en PDF.
-* **Ventanilla Rápida y Recepción:**
-  * Atención de pre-registros web o registro directo en ventanilla, recepción de carpeta física y creación atómica de expedientes (`EXP-...`) con asignación inmediata de gabinete.
-* **Revisión de Documentos:**
-  * Verificación de datos de la Ficha UAGRM por secciones, aprobación o registro de observaciones y recepción de documentos corregidos.
-* **Órdenes de Pago y Recibos:**
-  * Emisión secuencial de **Orden 1** (*Aporte Facultativo / Derecho CUP*) y **Orden 2** (*Valores Universitarios y Confirmación de N° de Registro*) en formato boleta oficial FICH - UAGRM, con bloqueo anti-duplicación tras pago confirmado y catálogo editable de conceptos.
-* **Archivo Físico por Gabinetes:**
-  * Organización automática por **Carrera, Código-Plan y letra inicial del primer apellido** (ej. `Gabinete Ing. en Sistemas 187-4 — Letra M`) y control de préstamos/devoluciones de carpetas físicas.
-* **Catálogo Académico, Reportes y Auditoría:**
-  * Gestión de periodos académicos (*Semestralizadas* y *Anualizadas*), catálogo de carreras y requisitos, exportación de expedientes a **Excel** con filtros, estadísticas de negocio/tráfico y bitácora de seguridad.
-
----
-
-## Estructura del Repositorio
+## Estructura
 
 ```text
-├── backend/     # API RESTful en Laravel (Controladores, Modelos, Vistas PDF, Rutas)
-├── frontend/    # Aplicación SPA en React + Vite + Tailwind CSS
-└── README.md    # Documentación e instrucciones de despliegue
+backend/                 API Laravel, modelos, controladores y migraciones
+frontend/                SPA React/Vite
+database-schema.sql      Esquema PostgreSQL actual, basado en las migraciones
+backend/database/migrations/  Fuente principal de evolucion de la BD
+```
+
+El archivo `.env` no se versiona. Usa `.env.example` como referencia y configura los valores reales en cada servidor.
+
+## Configuracion de produccion
+
+En `backend/.env` configura la misma base usada por el daemon:
+
+```dotenv
+APP_URL=https://www.tecnoweb.org.bo/inf513/grupo03cc
+DB_CONNECTION=pgsql
+DB_HOST=db.tecnoweb.org.bo
+DB_PORT=5432
+DB_DATABASE=db_grupo03cc
+DB_USERNAME=grupo03cc
+DB_PASSWORD=CONTRASENA_REAL
+MAIL_MAILER=smtp
+MAIL_HOST=mail.tecnoweb.org.bo
+MAIL_PORT=25
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_FROM_ADDRESS=grupo03cc@tecnoweb.org.bo
+```
+
+No publiques `.env` ni contrasenas en GitHub.
+
+## Instalacion local
+
+Requisitos: PHP 8.2+, Composer, Node.js y PostgreSQL.
+
+```bash
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan storage:link
+
+cd ../frontend
+npm install
+npm run dev
+```
+
+Para produccion:
+
+```bash
+cd backend
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan config:clear
+php artisan config:cache
+php artisan route:cache
+
+cd ../frontend
+npm install
+npm run build
+```
+
+No ejecutes `migrate --force` sobre una base existente sin revisar primero el estado de las migraciones y respaldar la informacion.
+
+## Base de datos
+
+Las migraciones de `backend/database/migrations` son la fuente oficial para cambios incrementales. `database-schema.sql` es una referencia estructural actual para crear una base nueva; no contiene datos de prueba ni credenciales.
+
+## Repositorio
+
+https://github.com/vazquezivanG/inf513-proyecto2
