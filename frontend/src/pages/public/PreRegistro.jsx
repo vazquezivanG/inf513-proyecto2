@@ -89,25 +89,33 @@ function parsearPeriodoGestion(gestion) {
   const nombre = String(gestion.nombre ?? '').trim();
   if (nombre.includes('/')) {
     const [sem, anio] = nombre.split('/', 2);
-    return { semestre: (sem ?? '').trim(), anio: (anio ?? '').trim() };
+    const semestreTexto = (sem ?? '').trim().toUpperCase();
+    const semestre = /^[IVX]+$/i.test(semestreTexto)
+      ? (semestreTexto === 'I' ? 1 : semestreTexto === 'II' ? 2 : 0)
+      : Number.parseInt(semestreTexto, 10);
+    const anioNumero = Number.parseInt((anio ?? '').trim(), 10);
+    return {
+      semestre: Number.isInteger(semestre) && semestre > 0 ? semestre : '',
+      anio: Number.isInteger(anioNumero) ? anioNumero : '',
+    };
   }
   const matchAnio = nombre.match(/\b(20\d{2})\b/);
   if (matchAnio) {
     return {
-      semestre: esGestionAnual(gestion) ? 'ANUAL' : '',
-      anio: matchAnio[1],
+      semestre: 1,
+      anio: Number.parseInt(matchAnio[1], 10),
     };
   }
   if (gestion.fecha_inicio) {
     const fecha = new Date(gestion.fecha_inicio);
     if (!Number.isNaN(fecha.getTime())) {
       return {
-        semestre: esGestionAnual(gestion) ? 'ANUAL' : '1',
-        anio: String(fecha.getFullYear()),
+        semestre: 1,
+        anio: fecha.getFullYear(),
       };
     }
   }
-  return { semestre: nombre, anio: '' };
+  return { semestre: '', anio: '' };
 }
 
 export default function PreRegistro() {
@@ -319,11 +327,6 @@ export default function PreRegistro() {
       if (!datosFormulario.documento_identidad.ci?.trim()) {
         return 'El número de cédula o pasaporte es obligatorio.';
       }
-    }
-
-    if (numero === 5) {
-      if (!datosFormulario.direccion_actual.avenida?.trim()) return 'La avenida es obligatoria.';
-      if (!datosFormulario.direccion_actual.barrio?.trim()) return 'El barrio es obligatorio.';
     }
 
     return '';

@@ -153,8 +153,6 @@ class FichaUagrmData
             'datos_personales.celular' => 20,
             'datos_personales.email' => 150,
             'datos_personales.registro' => 30,
-            'datos_personales.sem_ingreso' => 20,
-            'datos_personales.anio_ingreso' => 4,
             'seguro_salud.nombre_seguro' => 100,
             'seguro_salud.codigo_seguro' => 30,
             'seguro_salud.codigo_asegurado' => 30,
@@ -190,6 +188,9 @@ class FichaUagrmData
                 ? ['nullable', 'date']
                 : ['nullable', 'string', 'max:'.$maximo];
         }
+
+        $rules["{$root}.datos_personales.sem_ingreso"] = ['nullable', 'integer', 'between:1,2'];
+        $rules["{$root}.datos_personales.anio_ingreso"] = ['nullable', 'integer', 'between:2000,2100'];
 
         $rules["{$root}.datos_personales"] = ['nullable', 'array'];
         $rules["{$root}.seguro_salud"] = ['nullable', 'array'];

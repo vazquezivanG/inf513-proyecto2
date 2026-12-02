@@ -18,6 +18,3 @@ Thumbs.db
 .opencode-rules
 agents.md
 Docs/
-printf "\ndocs/\n.opencode-rules\nagents.md\napi-contract.yaml\ndatabase-schema.sql\n*.tar.gz\n" >> .gitignore
-# Opcional: Si no quieres subir el script SQL pesado
-# database-schema.sql

@@ -105,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/documentos/{id}/adjuntar', [DocumentoController::class, 'adjuntar']);
         Route::post('/expedientes/{id}/documentos-adicionales', [DocumentoController::class, 'crearAdicional']);
 
+        Route::get('/archivo/ubicaciones/recientes', [ArchivoController::class, 'ubicacionesRecientes']);
         Route::post('/archivo/ubicacion', [ArchivoController::class, 'registrarUbicacion']);
         Route::get('/archivo/ubicacion/{id}', [ArchivoController::class, 'showUbicacion']);
         Route::post('/archivo/prestamo', [ArchivoController::class, 'registrarPrestamo']);

@@ -127,7 +127,7 @@ class GestionVigente
     }
 
     /**
-     * @return array{semestre: ?string, anio: ?string}
+     * @return array{semestre: ?int, anio: ?int}
      */
     public static function parsearPeriodo(?Gestion $gestion): array
     {
@@ -139,27 +139,33 @@ class GestionVigente
 
         if ($nombre !== '' && str_contains($nombre, '/')) {
             [$sem, $anio] = array_pad(explode('/', $nombre, 2), 2, null);
+            $semestreTexto = strtoupper(trim((string) $sem));
+            $semestre = match ($semestreTexto) {
+                'I', '1' => 1,
+                'II', '2' => 2,
+                default => ctype_digit($semestreTexto) ? (int) $semestreTexto : null,
+            };
 
             return [
-                'semestre' => trim((string) $sem) ?: null,
-                'anio' => trim((string) $anio) ?: null,
+                'semestre' => $semestre,
+                'anio' => ctype_digit(trim((string) $anio)) ? (int) trim((string) $anio) : null,
             ];
         }
 
         if ($nombre !== '' && preg_match('/\b(20\d{2})\b/', $nombre, $coincidencia)) {
             return [
-                'semestre' => self::esAnual($gestion) ? 'ANUAL' : null,
-                'anio' => $coincidencia[1],
+                'semestre' => 1,
+                'anio' => (int) $coincidencia[1],
             ];
         }
 
         if ($gestion->fecha_inicio) {
             return [
-                'semestre' => self::esAnual($gestion) ? 'ANUAL' : '1',
-                'anio' => $gestion->fecha_inicio->format('Y'),
+                'semestre' => 1,
+                'anio' => (int) $gestion->fecha_inicio->format('Y'),
             ];
         }
 
-        return ['semestre' => $nombre !== '' ? $nombre : null, 'anio' => null];
+        return ['semestre' => null, 'anio' => null];
     }
 }

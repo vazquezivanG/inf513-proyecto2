@@ -65,6 +65,8 @@ class PreregistroController extends Controller
         $reglas['datos_formulario.seguro_salud.tiene_seguro'] = ['required', Rule::in(FichaUagrmEnums::TIENE_SEGURO)];
         $reglas['datos_formulario.documento_identidad.tipo_documento'] = ['required', Rule::in(FichaUagrmEnums::TIPO_DOCUMENTO)];
         $reglas['datos_formulario.documento_identidad.ci'] = ['required', 'string', 'max:20'];
+        $reglas['datos_formulario.datos_personales.sem_ingreso'] = ['required', 'integer', 'between:1,2'];
+        $reglas['datos_formulario.datos_personales.anio_ingreso'] = ['required', 'integer', 'between:2000,2100'];
         $validated = $request->validate($reglas, [
             'datos_formulario.required' => 'Debe completar la ficha del postulante.',
             'datos_formulario.forma_ingreso.required' => 'Debe seleccionar una forma de ingreso.',

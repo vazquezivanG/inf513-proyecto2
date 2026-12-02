@@ -173,8 +173,17 @@ export default function FichaPostulanteForm({
         id={`${id}-${grupo}-${campo}`}
         type={opciones.type ?? 'text'}
         maxLength={opciones.maxLength}
+        min={opciones.min}
+        max={opciones.max}
+        step={opciones.step ?? (opciones.type === 'number' ? 1 : undefined)}
         value={ficha[grupo]?.[campo] ?? ''}
-        onChange={(evento) => setGrupo(grupo, campo, evento.target.value)}
+        onChange={(evento) => setGrupo(
+          grupo,
+          campo,
+          opciones.type === 'number'
+            ? (evento.target.value === '' ? '' : Number(evento.target.value))
+            : evento.target.value
+        )}
         className={`${inputClass}${opciones.readOnly ? ' cursor-not-allowed bg-slate-100 text-slate-700' : ''}`}
         disabled={disabled || opciones.disabled}
         required={opciones.required}
@@ -291,8 +300,8 @@ export default function FichaPostulanteForm({
           {texto('datos_personales', 'celular', 'N° Celular', { type: 'tel', maxLength: 20 })}
           {texto('datos_personales', 'email', 'Correo', { type: 'email', maxLength: 150 })}
           {texto('datos_personales', 'registro', 'Registro')}
-          {texto('datos_personales', 'sem_ingreso', 'Sem. ingreso')}
-          {texto('datos_personales', 'anio_ingreso', 'Año de ingreso', { maxLength: 4 })}
+          {texto('datos_personales', 'sem_ingreso', 'Sem. ingreso', { type: 'number', min: 1, max: 2, step: 1 })}
+          {texto('datos_personales', 'anio_ingreso', 'Año de ingreso', { type: 'number', min: 2000, max: 2100, step: 1 })}
         </div>
         <div className="space-y-3 border-t border-slate-200 pt-4">
           <p className="text-sm font-medium text-current opacity-80">¿Tiene seguro de salud? *</p>
@@ -388,8 +397,8 @@ export default function FichaPostulanteForm({
     seccion(5, SECCIONES_FICHA[4], (
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {texto('direccion_actual', 'zona', 'Zona')}
-        {texto('direccion_actual', 'avenida', 'Avenida', { required: true })}
-        {texto('direccion_actual', 'barrio', 'Barrio', { required: true })}
+        {texto('direccion_actual', 'avenida', 'Avenida')}
+        {texto('direccion_actual', 'barrio', 'Barrio')}
         {texto('direccion_actual', 'calle', 'Calle')}
         {texto('direccion_actual', 'numero_domicilio', 'Nro')}
       </div>

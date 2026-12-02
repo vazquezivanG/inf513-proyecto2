@@ -15,6 +15,23 @@ use Illuminate\Support\Facades\DB;
 
 class ArchivoController extends Controller
 {
+    public function ubicacionesRecientes(): JsonResponse
+    {
+        $ubicaciones = UbicacionArchivo::query()
+            ->with([
+                'expediente:id_expediente,id_postulante,id_carrera,codigo_expediente,codigo_preregistro,estado,fecha_registro',
+                'expediente.postulante:id_postulante,nombres,apellidos,ci',
+                'expediente.carrera:id_carrera,codigo,plan,nombre',
+            ])
+            ->whereHas('expediente')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id_ubicacion')
+            ->limit(10)
+            ->get();
+
+        return response()->json(['ubicaciones' => $ubicaciones]);
+    }
+
     public function registrarUbicacion(Request $request): JsonResponse
     {
         $base = $request->validate([

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Sidebar from '../../components/layout/Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import { urlConToken } from '../../services/api';
-import { getExpediente } from '../../services/expedienteService';
+import { getExpediente, getExpedientes } from '../../services/expedienteService';
 import {
   buscarExpediente,
   cerrarExpediente,
@@ -92,9 +92,11 @@ export default function Seguimiento() {
   const [expediente, setExpediente] = useState(null);
   const [seguimiento, setSeguimiento] = useState(null);
   const [alertas, setAlertas] = useState([]);
+  const [expedientesRecientes, setExpedientesRecientes] = useState([]);
 
   const [buscando, setBuscando] = useState(false);
   const [cargando, setCargando] = useState(false);
+  const [cargandoRecientes, setCargandoRecientes] = useState(true);
   const [cargandoAlertas, setCargandoAlertas] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   const [reabriendo, setReabriendo] = useState(false);
@@ -104,9 +106,27 @@ export default function Seguimiento() {
   const [motivoReapertura, setMotivoReapertura] = useState('');
 
   const [errorBusqueda, setErrorBusqueda] = useState('');
+  const [errorRecientes, setErrorRecientes] = useState('');
   const [error, setError] = useState('');
   const [errorAlertas, setErrorAlertas] = useState('');
   const [mensaje, setMensaje] = useState('');
+
+  const cargarExpedientesRecientes = useCallback(async () => {
+    setCargandoRecientes(true);
+    setErrorRecientes('');
+    try {
+      const datos = await getExpedientes();
+      setExpedientesRecientes(datos?.expedientes ?? []);
+    } catch (err) {
+      setErrorRecientes(mensajeError(err, 'No se pudieron cargar los expedientes recientes.'));
+    } finally {
+      setCargandoRecientes(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarExpedientesRecientes();
+  }, [cargarExpedientesRecientes]);
 
   const cargarSeguimiento = async (idExpediente) => {
     setCargando(true);
@@ -181,6 +201,26 @@ export default function Seguimiento() {
     }
   };
 
+  const abrirExpedienteReciente = async (item) => {
+    if (!item?.id_expediente) return;
+    setBuscando(true);
+    setErrorBusqueda('');
+    setError('');
+    setMensaje('');
+    setAlertas([]);
+    try {
+      const encontrado = await getExpediente(item.id_expediente);
+      setExpediente(encontrado);
+      setTermino(encontrado.codigo_expediente || encontrado.postulante?.ci || '');
+      await cargarSeguimiento(encontrado.id_expediente);
+      await cargarAlertas(encontrado.id_expediente);
+    } catch (err) {
+      setErrorBusqueda(mensajeError(err, 'No se pudo abrir el expediente seleccionado.'));
+    } finally {
+      setBuscando(false);
+    }
+  };
+
   useEffect(() => {
     const idObjetivo = expedienteInicialId.trim();
     const codigoObjetivo = expedienteInicial.trim();
@@ -231,7 +271,10 @@ export default function Seguimiento() {
     try {
       const datos = await cerrarExpediente(expediente.id_expediente);
 
-      await cargarSeguimiento(expediente.id_expediente);
+      await Promise.all([
+        cargarSeguimiento(expediente.id_expediente),
+        cargarExpedientesRecientes(),
+      ]);
       setMensaje(datos.mensaje);
     } catch (err) {
       setError(mensajeError(err, 'No se pudo cerrar el expediente.'));
@@ -256,6 +299,7 @@ export default function Seguimiento() {
       const datos = await resolverAlerta(idAlerta);
       await cargarAlertas(expediente.id_expediente);
       await cargarSeguimiento(expediente.id_expediente);
+      await cargarExpedientesRecientes();
       setMensaje(datos.mensaje);
     } catch (err) {
       setErrorAlertas(mensajeError(err, 'No se pudo resolver la alerta.'));
@@ -274,7 +318,10 @@ export default function Seguimiento() {
 
     try {
       const datos = await reabrirExpediente(expediente.id_expediente, motivoReapertura);
-      await cargarSeguimiento(expediente.id_expediente);
+      await Promise.all([
+        cargarSeguimiento(expediente.id_expediente),
+        cargarExpedientesRecientes(),
+      ]);
       setModalReapertura(false);
       setMotivoReapertura('');
       setMensaje(datos.mensaje);
@@ -380,6 +427,91 @@ export default function Seguimiento() {
                 Descargar resumen PDF
               </button>
             </div>
+          )}
+        </section>
+
+        <section className="min-w-0 rounded-xl bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800">Expedientes recientes</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Los últimos expedientes registrados. Seleccione uno para consultar su seguimiento.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void cargarExpedientesRecientes()}
+              disabled={cargandoRecientes}
+              className="min-h-10 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {cargandoRecientes ? 'Actualizando…' : 'Actualizar lista'}
+            </button>
+          </div>
+
+          {errorRecientes && (
+            <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {errorRecientes}
+            </p>
+          )}
+
+          {cargandoRecientes ? (
+            <p className="py-5 text-center text-sm text-slate-500">Cargando expedientes recientes…</p>
+          ) : expedientesRecientes.length === 0 ? (
+            <p className="py-5 text-center text-sm text-slate-500">
+              Todavía no hay expedientes registrados.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {expedientesRecientes.map((item) => {
+                const colorEstado = item.estado === 'LISTO_REGISTRO'
+                  ? 'bg-green-100 text-green-800'
+                  : item.estado === 'APROBADO'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : item.estado === 'OBSERVADO'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-blue-100 text-blue-800';
+
+                return (
+                  <li key={item.id_expediente} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold text-slate-800">
+                          {item.nombre_completo ?? 'Postulante sin nombre'}
+                        </p>
+                        <p translate="no" className="notranslate mt-1 break-all font-mono text-xs text-slate-600">
+                          {item.codigo_expediente ?? item.codigo_preregistro ?? '—'}
+                        </p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${colorEstado}`}>
+                        {item.estado_legible ?? estadoLegible(item.estado)}
+                      </span>
+                    </div>
+                    <dl className="mt-3 space-y-1 text-xs text-slate-600">
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">C.I.:</dt>
+                        <dd translate="no" className="notranslate break-all font-mono">{item.ci ?? '—'}</dd>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">Carrera:</dt>
+                        <dd className="break-words">{item.carrera?.nombre ?? 'Sin carrera'}</dd>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">Registrado:</dt>
+                        <dd translate="no" className="notranslate">{item.fecha_registro ?? '—'}</dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() => void abrirExpedienteReciente(item)}
+                      disabled={buscando}
+                      className="mt-3 min-h-10 w-full rounded-md border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                    >
+                      {buscando ? 'Abriendo…' : 'Ver seguimiento'}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 

@@ -220,7 +220,7 @@ export default function Perfil() {
     setSubiendoFoto(true);
     try {
       const respuesta = await updateFoto(formData);
-      const nuevaRuta = respuesta?.foto_perfil ?? respuesta?.url ?? '';
+      const nuevaRuta = respuesta?.url ?? respuesta?.foto_perfil ?? '';
 
       setPerfil((actual) => (actual ? { ...actual, foto_perfil: nuevaRuta } : actual));
       actualizarUsuario({ foto_perfil: nuevaRuta });

@@ -291,8 +291,8 @@ class DemoExpedientesSeeder extends Seeder
                 'celular' => '7000007'.($indice + 1),
                 'email' => $caso['email'],
                 'registro' => 'DEMO-2027-'.str_pad((string) ($indice + 1), 4, '0', STR_PAD_LEFT),
-                'sem_ingreso' => 'I',
-                'anio_ingreso' => '2027',
+                'sem_ingreso' => 1,
+                'anio_ingreso' => 2027,
             ],
             'seguro_salud' => [
                 'tiene_seguro' => $indice % 2 === 0 ? 'SI' : 'NO',

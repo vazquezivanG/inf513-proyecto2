@@ -5,6 +5,7 @@ import {
   buscarExpediente,
   descargarEtiqueta,
   getUbicacion,
+  getUbicacionesRecientes,
   registrarDevolucion,
   registrarPrestamo,
   registrarUbicacion,
@@ -139,10 +140,12 @@ export default function ArchivoFisico() {
   const [ubicacionDetalle, setUbicacionDetalle] = useState(null);
   const [sugerenciaBackend, setSugerenciaBackend] = useState(null);
   const [historial, setHistorial] = useState([]);
+  const [ubicacionesRecientes, setUbicacionesRecientes] = useState([]);
   const [formUbicacion, setFormUbicacion] = useState(ubicacionVacia);
 
   const [buscando, setBuscando] = useState(false);
   const [cargandoUbicacion, setCargandoUbicacion] = useState(false);
+  const [cargandoRecientes, setCargandoRecientes] = useState(true);
   const [guardandoUbicacion, setGuardandoUbicacion] = useState(false);
   const [descargandoEtiqueta, setDescargandoEtiqueta] = useState(false);
   const [registrandoPrestamo, setRegistrandoPrestamo] = useState(false);
@@ -152,12 +155,30 @@ export default function ArchivoFisico() {
   const [formPrestamo, setFormPrestamo] = useState({ prestado_a: '', motivo: '' });
 
   const [errorBusqueda, setErrorBusqueda] = useState('');
+  const [errorRecientes, setErrorRecientes] = useState('');
   const [sinUbicacion, setSinUbicacion] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [errorModal, setErrorModal] = useState('');
 
   const sugerenciaActual = sugerenciaBackend ?? calcularSugerenciaArchivo(expediente);
+
+  const cargarUbicacionesRecientes = useCallback(async () => {
+    setCargandoRecientes(true);
+    setErrorRecientes('');
+    try {
+      const datos = await getUbicacionesRecientes();
+      setUbicacionesRecientes(datos?.ubicaciones ?? []);
+    } catch (err) {
+      setErrorRecientes(mensajeError(err, 'No se pudieron cargar los expedientes guardados recientemente.'));
+    } finally {
+      setCargandoRecientes(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarUbicacionesRecientes();
+  }, [cargarUbicacionesRecientes]);
 
   const cargarUbicacion = useCallback(async (idExpediente, expReferencia = null) => {
     setCargandoUbicacion(true);
@@ -196,6 +217,16 @@ export default function ArchivoFisico() {
       setCargandoUbicacion(false);
     }
   }, []);
+
+  const abrirExpedienteReciente = async (item) => {
+    if (!item?.expediente) return;
+    const encontrado = item.expediente;
+    setExpediente(encontrado);
+    setTermino(encontrado.codigo_expediente || encontrado.postulante?.ci || '');
+    setErrorBusqueda('');
+    setMensaje('');
+    await cargarUbicacion(encontrado.id_expediente, encontrado);
+  };
 
   useEffect(() => {
     if (!expedienteInicialId.trim()) return undefined;
@@ -305,7 +336,10 @@ export default function ArchivoFisico() {
       });
 
       setMensaje(respuesta?.mensaje ?? 'Expediente guardado en gabinete correctamente.');
-      await cargarUbicacion(expediente.id_expediente, expediente);
+      await Promise.all([
+        cargarUbicacion(expediente.id_expediente, expediente),
+        cargarUbicacionesRecientes(),
+      ]);
     } catch (err) {
       setError(mensajeError(err, 'No se pudo guardar la ubicación en gabinete.'));
     } finally {
@@ -487,6 +521,88 @@ export default function ArchivoFisico() {
                 {estadoExpedienteLegible(expediente.estado)}
               </span>
             </div>
+          )}
+        </section>
+
+        <section className="min-w-0 rounded-xl bg-white p-4 shadow-sm sm:p-6">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-800">Guardados recientemente</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Los últimos expedientes ubicados o actualizados en el archivo físico.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void cargarUbicacionesRecientes()}
+              disabled={cargandoRecientes}
+              className="min-h-10 rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {cargandoRecientes ? 'Actualizando…' : 'Actualizar lista'}
+            </button>
+          </div>
+
+          {errorRecientes && (
+            <p role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {errorRecientes}
+            </p>
+          )}
+
+          {cargandoRecientes ? (
+            <p className="py-5 text-center text-sm text-slate-500">Cargando expedientes recientes…</p>
+          ) : ubicacionesRecientes.length === 0 ? (
+            <p className="py-5 text-center text-sm text-slate-500">
+              Todavía no hay expedientes guardados en el archivo físico.
+            </p>
+          ) : (
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {ubicacionesRecientes.map((item) => {
+                const reciente = item.expediente;
+                const nombre = [
+                  reciente?.postulante?.nombres,
+                  reciente?.postulante?.apellidos,
+                ].filter(Boolean).join(' ') || 'Postulante sin nombre';
+
+                return (
+                  <li key={item.id_ubicacion} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold text-slate-800">{nombre}</p>
+                        <p translate="no" className="notranslate mt-1 break-all font-mono text-xs text-slate-600">
+                          {reciente?.codigo_expediente ?? reciente?.codigo_preregistro ?? '—'}
+                        </p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold ${classEstadoArchivo(item.estado)}`}>
+                        {etiquetaEstadoArchivo(item.estado)}
+                      </span>
+                    </div>
+                    <dl className="mt-3 space-y-1 text-xs text-slate-600">
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">Carrera:</dt>
+                        <dd className="break-words">{reciente?.carrera?.nombre ?? 'Sin carrera'}</dd>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">Ubicación:</dt>
+                        <dd className="break-words font-mono">
+                          {item.gabinete} · {item.cajon} · {item.posicion || 'Automática'}
+                        </dd>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <dt className="font-medium">Guardado:</dt>
+                        <dd translate="no" className="notranslate">{formatearFecha(item.updated_at)}</dd>
+                      </div>
+                    </dl>
+                    <button
+                      type="button"
+                      onClick={() => void abrirExpedienteReciente(item)}
+                      className="mt-3 min-h-10 w-full rounded-md border border-blue-200 bg-white px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+                    >
+                      Abrir expediente
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 

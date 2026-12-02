@@ -41,6 +41,11 @@ export async function registrarUbicacion(payload) {
   return data;
 }
 
+export async function getUbicacionesRecientes() {
+  const { data } = await api.get('/archivo/ubicaciones/recientes');
+  return data;
+}
+
 export async function getUbicacion(idExpediente) {
   const { data } = await api.get(`/archivo/ubicacion/${idExpediente}`);
   return data;
