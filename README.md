@@ -32,6 +32,14 @@ El archivo `.env` no se versiona. Usa `.env.example` como referencia y configura
 
 ## Configuracion de produccion
 
+URL publica prevista para el grupo 03CC:
+
+```text
+https://www.tecnoweb.org.bo/inf513/grupo03cc/proyecto2/
+```
+
+Para publicarla, el contenido de `frontend/dist/` debe quedar servido bajo esa ruta. El servidor tambien debe dirigir `/inf513/grupo03cc/proyecto2/api` hacia `backend/public/index.php`; si no se configura esa regla, el frontend cargara pero no podra consultar la API.
+
 En `backend/.env` configura la misma base usada por el daemon:
 
 ```dotenv
@@ -83,6 +91,8 @@ cd ../frontend
 npm install
 npm run build
 ```
+
+Sube el contenido generado de `frontend/dist/` a la carpeta publica `proyecto2/`, conservando `assets/` y `index.html`.
 
 No ejecutes `migrate --force` sobre una base existente sin revisar primero el estado de las migraciones y respaldar la informacion.
 
