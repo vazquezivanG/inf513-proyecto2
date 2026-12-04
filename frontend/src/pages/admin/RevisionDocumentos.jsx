@@ -4,7 +4,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import FichaPostulanteForm, { crearFichaInicial } from '../../components/formularios/FichaPostulanteForm';
 import SelectorArchivoDoble from '../../components/formularios/SelectorArchivoDoble';
 import { useAuth } from '../../context/AuthContext';
-import { urlConToken } from '../../services/api';
+import { PUBLIC_STORAGE_BASE_URL, urlConToken } from '../../services/api';
 import { prepararArchivoSubida } from '../../utils/archivoSubida';
 import {
   aprobarFormulario,
@@ -19,7 +19,7 @@ import {
   crearDocumentoAdicional,
 } from '../../services/expedienteService';
 
-const STORAGE_BASE_URL = 'http://127.0.0.1:8001/storage/';
+const STORAGE_BASE_URL = PUBLIC_STORAGE_BASE_URL;
 const TAMANO_MAXIMO_ARCHIVO = 5 * 1024 * 1024;
 const RESUMEN_VACIO = { total: 0, pendientes: 0, recibidos: 0, validados: 0, observados: 0 };
 const ETIQUETAS_RESUMEN = {

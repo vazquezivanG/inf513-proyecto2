@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import Sidebar from '../../components/layout/Sidebar';
 import FichaPostulanteForm, { crearFichaInicial } from '../../components/formularios/FichaPostulanteForm';
-import { urlConToken } from '../../services/api';
+import { PUBLIC_STORAGE_BASE_URL, urlConToken } from '../../services/api';
 import {
   buscarPorCi,
   confirmarExpediente,
@@ -12,7 +12,7 @@ import {
 import { getRequisitosPorCarrera } from '../../services/catalogoService';
 import { urlComprobantePublico } from '../../services/preregistroService';
 
-const STORAGE_BASE_URL = 'http://127.0.0.1:8001/storage/';
+const STORAGE_BASE_URL = PUBLIC_STORAGE_BASE_URL;
 
 const ESTADO_DOC_CLASE = {
   PENDIENTE: 'bg-amber-100 text-amber-800',

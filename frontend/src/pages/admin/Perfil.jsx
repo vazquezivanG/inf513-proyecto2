@@ -3,6 +3,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { getPerfil, updateFoto, updatePassword, updatePerfil } from '../../services/perfilService';
+import { PUBLIC_STORAGE_BASE_URL } from '../../services/api';
 
 const TEMAS_INSTITUCIONALES = [
   {
@@ -25,7 +26,7 @@ const TEMAS_INSTITUCIONALES = [
   },
 ];
 
-const STORAGE_BASE_URL = 'http://127.0.0.1:8001/storage/';
+const STORAGE_BASE_URL = PUBLIC_STORAGE_BASE_URL;
 
 function resolverUrlFoto(fotoPerfil) {
   if (!fotoPerfil) return '';

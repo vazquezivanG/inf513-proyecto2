@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import LogoInstitucional from './LogoInstitucional';
+import { PUBLIC_STORAGE_BASE_URL } from '../../services/api';
 
-const STORAGE_BASE_URL = 'http://127.0.0.1:8001/storage/';
+const STORAGE_BASE_URL = PUBLIC_STORAGE_BASE_URL;
 const SidebarContext = createContext(null);
 
 export function useSidebar() {

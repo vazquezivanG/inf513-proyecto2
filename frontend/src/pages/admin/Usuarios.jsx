@@ -11,8 +11,9 @@ import {
   getUsuarios,
 } from '../../services/usuarioService';
 import { getPermisos } from '../../services/permisoService';
+import { PUBLIC_STORAGE_BASE_URL } from '../../services/api';
 
-const STORAGE_BASE_URL = 'http://127.0.0.1:8001/storage/';
+const STORAGE_BASE_URL = PUBLIC_STORAGE_BASE_URL;
 
 const formularioVacio = {
   nombres: '',
