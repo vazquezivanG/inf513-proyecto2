@@ -1,0 +1,30 @@
+RewriteEngine On
+Options -MultiViews
+Options -Indexes
+
+# No exponer secretos, dependencias ni fuentes del backend.
+RewriteRule ^(?:backend/)?\.env(?:\.|$) - [F,L,NC]
+RewriteRule ^backend/(?:vendor|storage|bootstrap/cache|database|routes|app|config|resources)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:backend/)?(?:composer\.(?:json|lock)|phpunit\.xml|artisan)(?:$|/) - [F,L,NC]
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+</IfModule>
+
+# Enviar las peticiones de la API al front controller de Laravel.
+RewriteRule ^api(?:/(.*))?$ backend/public/index.php/api/$1 [END,QSA]
+
+# Permitir que Apache sirva archivos y carpetas existentes.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Fallback para las rutas del frontend SPA.
+RewriteRule ^ index.html [L]
+
+# Fallback adicional al recargar rutas internas como /login o /dashboard.
+ErrorDocument 404 /inf513/grupo03cc/proyecto2/index.html

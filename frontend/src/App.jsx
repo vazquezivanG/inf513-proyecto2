@@ -8,7 +8,7 @@ function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <BrowserRouter>
+        <BrowserRouter basename="/inf513/grupo03cc/proyecto2">
           <AppRoutes />
         </BrowserRouter>
       </ThemeProvider>

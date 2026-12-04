@@ -24,16 +24,17 @@ use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VisitaController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/visitas/total', [VisitaController::class, 'total']);
-Route::post('/visitas/registrar', [VisitaController::class, 'registrar']);
+Route::get('/visitas/total', [VisitaController::class, 'total'])->middleware('throttle:60,1');
+Route::post('/visitas/registrar', [VisitaController::class, 'registrar'])->middleware('throttle:30,1');
 
-Route::prefix('catalogo')->group(function () {
+Route::prefix('catalogo')->middleware('throttle:60,1')->group(function () {
     Route::get('/carreras', [CarreraController::class, 'indexPublic']);
     Route::get('/gestiones', [GestionController::class, 'indexPublic']);
     Route::get('/requisitos', [RequisitoController::class, 'indexPublic']);
 });
 
-Route::get('/carreras/{carrera}/requisitos', [CarreraController::class, 'requisitosPublic']);
+Route::get('/carreras/{carrera}/requisitos', [CarreraController::class, 'requisitosPublic'])
+    ->middleware('throttle:60,1');
 
 Route::post('/preregistro', [PreregistroController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/preregistro/consultar', [PreregistroController::class, 'consultarEstadoPorRequest'])->middleware('throttle:10,1');
